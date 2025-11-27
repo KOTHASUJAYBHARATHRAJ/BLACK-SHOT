@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLACK SHOT // TACTICAL OS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    
+    <!-- 1. BACKGROUND LAYERS -->
+    <div class="video-layer">
+        <img id="video-feed" src="{{ url_for('static', filename='placeholder.png') }}" alt="NO SIGNAL">
+        <div class="scanlines"></div>
+        <div class="vignette"></div>
+        <div class="scanner-bar"></div> <!-- NEW SCANNER EFFECT -->
+    </div>
+
+    <!-- 2. DECORATIVE CORNERS (Viewfinder look) -->
+    <div class="hud-corners"></div>
+
+    <!-- 3. TOGGLE BUTTON -->
+    <div id="hud-toggle" class="hud-toggle-btn">▼ SYSTEM</div>
+
+    <!-- 4. MAIN INTERFACE -->
+    <div class="hud-container" id="main-hud">
+        
+        <!-- HEADER (Slides Up) -->
+        <header class="hud-header">
+            <div class="brand">
+                <h1>BLACK SHOT <span class="version">SYS.V.5.0</span></h1>
+            </div>
+            <div class="status-panel">
+                <span class="label">NET_STATUS: </span>
+                <span id="sys-status" class="status-text offline">OFFLINE</span>
+            </div>
+        </header>
+
+        <div class="crosshair-center"></div>
+
+        <!-- LEFT (Slides Left) -->
+        <aside class="hud-left">
+            <div class="panel-glass">
+                <h3>>> TACTICAL LOG</h3>
+                <div id="console-log" class="console-box">
+                    <p>> System Standby...</p>
+                    <p>> Waiting for user input...</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT (Slides Right) -->
+        <aside class="hud-right">
+            
+            <div class="panel-glass">
+                <h3>01 // OPTICS INITIALIZATION</h3>
+                <button id="btn-cam" class="cyber-btn">ACTIVATE CAMERA</button>
+            </div>
+
+            <div class="panel-glass disabled" id="group-modes" style="margin-top: 15px;">
+                <h3>02 // TARGET PARAMETERS</h3>
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <button class="cyber-btn blue" style="padding:5px; font-size:0.8em;" onclick="selectMode('war')">WARZONE</button>
+                    <button class="cyber-btn blue" style="padding:5px; font-size:0.8em;" onclick="selectMode('face')">FACE ID</button>
+                </div>
+
+                <div id="panel-war" class="sub-panel hidden">
+                    <p style="color:var(--neon-red); font-size:0.8em;">⚠️ ALL TARGETS HOSTILE</p>
+                    <button id="btn-war" class="cyber-btn red">CONFIRM LETHAL</button>
+                </div>
+
+                <div id="panel-face" class="sub-panel hidden">
+                    <input type="file" id="file-face" class="input-hidden">
+                    <label for="file-face" class="cyber-file-btn">>> UPLOAD TARGET IMG</label>
+                    <button id="btn-face" class="cyber-btn blue">LOCK TARGET</button>
+                </div>
+            </div>
+
+            <div class="panel-glass disabled" id="group-action" style="margin-top: 15px;">
+                <h3>03 // ENGAGEMENT</h3>
+                <button id="btn-start" class="cyber-btn" style="border-color:var(--neon-yellow); color:var(--neon-yellow);">ENGAGE AGENT</button>
+                <button id="btn-stop" class="cyber-btn red hidden">TERMINATE MISSION</button>
+            </div>
+        </aside>
+
+        <!-- FOOTER (STAYS STABLE - DOES NOT MOVE) -->
+        <footer class="hud-footer">
+            <div class="stat-box">
+                <span class="stat-label">SCORE</span>
+                <span id="val-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box ammo-box">
+                <span class="stat-label">AMMUNITION</span>
+                <div class="ammo-bar-container">
+                    <div id="ammo-fill" class="ammo-fill" style="width: 100%;"></div>
+                </div>
+                <span id="val-ammo" class="stat-value small">50/50</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">LEARNING</span>
+                <span id="val-eps" class="stat-value">1.00</span>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        const feed = document.getElementById('video-feed');
+        const sysStatus = document.getElementById('sys-status');
+        const consoleLog = document.getElementById('console-log');
+        const ammoFill = document.getElementById('ammo-fill');
+        const mainHud = document.getElementById('main-hud');
+        const hudToggle = document.getElementById('hud-toggle');
+        let timer = null;
+
+        function log(msg) {
+            const p = document.createElement('p'); p.textContent = `> ${msg}`; consoleLog.prepend(p);
+        }
+
+        // --- TOGGLE GUI LOGIC ---
+        hudToggle.addEventListener('click', () => {
+            mainHud.classList.toggle('hud-collapsed');
+            if(mainHud.classList.contains('hud-collapsed')) {
+                hudToggle.innerText = "▲ RESTORE";
+            } else {
+                hudToggle.innerText = "▼ SYSTEM";
+            }
+        });
+
+        // 1. INIT CAMERA
+        document.getElementById('btn-cam').onclick = async () => {
+            log("Initializing Optical Sensors...");
+            const res = await fetch('/start_camera', {method:'POST'});
+            if(res.ok) {
+                sysStatus.innerText = "ONLINE"; sysStatus.className="status-text online";
+                document.getElementById('btn-cam').disabled = true;
+                document.getElementById('group-modes').classList.remove('disabled');
+                
+                setInterval(async()=>{
+                    const r = await fetch('/get_camera_frame');
+                    const d = await r.json();
+                    if(d.frame) feed.src = 'data:image/jpeg;base64,'+d.frame;
+                }, 100);
+            }
+        };
+
+        // 2. MODES
+        window.selectMode = function(m) {
+            document.querySelectorAll('.sub-panel').forEach(el => el.classList.add('hidden'));
+            document.getElementById('panel-'+m).classList.remove('hidden');
+        };
+
+        document.getElementById('btn-war').onclick = async () => {
+            await fetch('/set_warzone', {method:'POST'});
+            log("Warzone Protocol Active.");
+            document.getElementById('group-action').classList.remove('disabled');
+        };
+        
+        document.getElementById('btn-face').onclick = async () => {
+            const f = document.getElementById('file-face').files[0];
+            const fd = new FormData(); fd.append('face_image', f);
+            const res = await fetch('/upload_target_face', {method:'POST', body:fd});
+            if(res.ok) { log("Biometric Lock Established."); document.getElementById('group-action').classList.remove('disabled'); }
+        };
+
+        // 3. START GAME (Hides GUI, Keeps Footer)
+        document.getElementById('btn-start').onclick = async () => {
+            const res = await fetch('/start_game', {
+                method:'POST', headers: {'Content-Type': 'application/json'}
+            });
+            
+            if(res.ok) {
+                document.getElementById('btn-start').classList.add('hidden');
+                document.getElementById('btn-stop').classList.remove('hidden');
+                
+                sysStatus.innerText = "RL_AGENT COMBAT";
+                sysStatus.style.color = "#ff003c";
+                
+                // HIDE GUI PANELS AUTOMATICALLY
+                mainHud.classList.add('hud-collapsed');
+                hudToggle.innerText = "▲ RESTORE";
+
+                timer = setInterval(update, 70);
+            }
+        };
+
+        // 4. UPDATE STATS
+        async function update() {
+            const r = await fetch('/get_frame');
+            const d = await r.json();
+            if(d.frame) {
+                feed.src = 'data:image/jpeg;base64,'+d.frame;
+                document.getElementById('val-score').innerText = d.score;
+                document.getElementById('val-ammo').innerText = d.ammo + "/50";
+                document.getElementById('val-eps').innerText = d.epsilon;
+                ammoFill.style.width = (d.ammo/50*100) + "%";
+                
+                // Color change based on ammo level
+                if(d.ammo < 15) {
+                    ammoFill.style.backgroundColor = "var(--neon-red)";
+                    ammoFill.style.boxShadow = "0 0 15px var(--neon-red)";
+                } else {
+                    ammoFill.style.backgroundColor = "var(--neon-green)";
+                    ammoFill.style.boxShadow = "0 0 10px var(--neon-green)";
+                }
+
+                if(d.ammo <= 0) {
+                    document.getElementById('btn-stop').click();
+                    alert("MAGAZINE DEPLETED");
+                }
+            }
+        }
+
+        document.getElementById('btn-stop').onclick = async () => {
+            await fetch('/stop_game', {method:'POST'});
+            clearInterval(timer);
+            mainHud.classList.remove('hud-collapsed');
+            location.reload();
+        };
+    </script>
+</body>
+</html>

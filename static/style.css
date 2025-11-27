@@ -1,0 +1,214 @@
+:root {
+    --neon-green: #0f0;
+    --neon-red: #ff003c;
+    --neon-blue: #00f3ff;
+    --neon-yellow: #fcee0a;
+    --glass-bg: rgba(10, 15, 20, 0.75);
+    --border-color: rgba(0, 255, 65, 0.4);
+    --anim-speed: 0.5s;
+}
+
+body {
+    margin: 0;
+    background: #000;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--neon-green);
+    overflow: hidden;
+    height: 100vh;
+}
+
+/* --- VIDEO LAYER --- */
+.video-layer {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+#video-feed {
+    min-width: 100%; min-height: 100%; object-fit: cover; opacity: 0.85;
+}
+
+/* --- SCI-FI OVERLAYS (The "Impressive" Part) --- */
+.scanlines {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 255, 0, 0.05) 3px);
+    pointer-events: none; z-index: 1;
+}
+.vignette {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle, transparent 60%, rgba(0,0,0,0.8) 100%);
+    z-index: 2; pointer-events: none;
+}
+.scanner-bar {
+    position: absolute; top: 0; left: 0; width: 100%; height: 5px;
+    background: rgba(0, 255, 0, 0.3);
+    box-shadow: 0 0 10px var(--neon-green);
+    animation: scan 4s linear infinite;
+    z-index: 3; pointer-events: none; opacity: 0.3;
+}
+/* HUD Corners */
+.hud-corners {
+    position: absolute; top: 20px; left: 20px; right: 20px; bottom: 20px;
+    border: 1px solid transparent;
+    z-index: 4; pointer-events: none;
+}
+.hud-corners::before, .hud-corners::after {
+    content: ''; position: absolute; width: 40px; height: 40px;
+    border: 3px solid var(--neon-green);
+    transition: 0.3s;
+}
+.hud-corners::before { top: 0; left: 0; border-right: none; border-bottom: none; }
+.hud-corners::after { bottom: 0; right: 0; border-left: none; border-top: none; }
+
+/* --- HUD TOGGLE ARROW --- */
+.hud-toggle-btn {
+    position: fixed; top: 0; left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: var(--glass-bg);
+    border: 1px solid var(--neon-green); border-top: none;
+    color: var(--neon-green);
+    padding: 5px 40px;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+    transition: 0.3s;
+    font-weight: bold;
+    text-shadow: 0 0 5px var(--neon-green);
+}
+.hud-toggle-btn:hover { background: var(--neon-green); color: #000; }
+
+/* --- HUD LAYOUT --- */
+.hud-container {
+    position: relative; z-index: 10;
+    width: 100%; height: 100%;
+    padding: 20px; box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 320px 1fr 320px;
+    grid-template-rows: 70px 1fr 100px; /* Fixed footer height */
+    pointer-events: none;
+}
+
+/* --- ANIMATION STATES --- */
+/* 1. HEADER: Slides Up */
+.hud-header {
+    grid-column: 1 / -1;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--border-color);
+    background: linear-gradient(90deg, transparent, var(--glass-bg) 20%, var(--glass-bg) 80%, transparent);
+    pointer-events: auto; padding: 0 20px;
+    transition: transform var(--anim-speed) ease-in-out, opacity var(--anim-speed);
+}
+.hud-container.hud-collapsed .hud-header {
+    transform: translateY(-150%); opacity: 0;
+}
+
+/* 2. LEFT & RIGHT PANELS: Slide Away */
+.hud-left, .hud-right {
+    padding-top: 20px; pointer-events: auto;
+    transition: transform var(--anim-speed) ease-in-out, opacity var(--anim-speed);
+}
+.hud-container.hud-collapsed .hud-left {
+    transform: translateX(-150%); opacity: 0; /* Slide Left off screen */
+}
+.hud-container.hud-collapsed .hud-right {
+    transform: translateX(150%); opacity: 0; /* Slide Right off screen */
+}
+
+/* 3. FOOTER: STAYS STABLE (This fixes your issue) */
+.hud-footer {
+    grid-column: 1 / -1;
+    display: flex; justify-content: center; gap: 60px; align-items: flex-end;
+    padding-bottom: 20px;
+    pointer-events: auto;
+    /* Create a cool gradient background that stays */
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
+    transition: all var(--anim-speed);
+}
+/* When collapsed, we simply dim the background slightly, but keep numbers visible */
+.hud-container.hud-collapsed .hud-footer {
+    transform: translateY(0); /* DO NOT MOVE */
+    opacity: 1; /* STAY VISIBLE */
+}
+
+/* --- UI ELEMENTS STYLE --- */
+h1 { font-family: 'Orbitron', sans-serif; letter-spacing: 4px; margin: 0; font-size: 1.8em; text-shadow: 0 0 10px var(--neon-green); }
+.version { font-size: 0.4em; color: var(--neon-blue); vertical-align: top; }
+.status-text { font-weight: bold; letter-spacing: 2px; }
+.status-text.offline { color: var(--neon-red); text-shadow: 0 0 5px red; }
+.status-text.online { color: var(--neon-green); text-shadow: 0 0 5px lime; }
+
+.panel-glass {
+    background: var(--glass-bg);
+    border-left: 3px solid var(--neon-green);
+    padding: 15px;
+    clip-path: polygon(0 0, 100% 0, 100% 90%, 90% 100%, 0 100%);
+}
+
+.console-box {
+    height: 250px; overflow-y: hidden;
+    font-size: 0.85em; color: #ccc;
+    font-family: 'Share Tech Mono', monospace;
+    text-shadow: 0 0 2px black;
+}
+.console-box p { margin: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+
+/* Buttons */
+.cyber-btn {
+    width: 100%; padding: 15px;
+    background: rgba(0, 20, 0, 0.6);
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    font-family: 'Orbitron', sans-serif; font-weight: bold; letter-spacing: 2px;
+    cursor: pointer; transition: 0.2s;
+    text-transform: uppercase; margin-top: 10px;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.cyber-btn:hover { background: var(--neon-green); color: black; box-shadow: 0 0 15px var(--neon-green); }
+.cyber-btn.red { border-color: var(--neon-red); color: var(--neon-red); }
+.cyber-btn.red:hover { background: var(--neon-red); color: black; box-shadow: 0 0 15px var(--neon-red); }
+.cyber-btn.blue { border-color: var(--neon-blue); color: var(--neon-blue); }
+.cyber-btn.blue:hover { background: var(--neon-blue); color: black; box-shadow: 0 0 15px var(--neon-blue); }
+
+/* Stats (The Footer Items) */
+.stat-box { text-align: center; min-width: 180px; }
+.stat-label { display: block; font-size: 0.8em; color: var(--neon-blue); letter-spacing: 4px; margin-bottom: 5px; }
+.stat-value { font-size: 3em; font-family: 'Orbitron', sans-serif; font-weight: 700; text-shadow: 0 0 15px var(--neon-green); }
+
+.ammo-bar-container {
+    width: 100%; height: 12px;
+    background: #222; border: 1px solid #555;
+    clip-path: skewX(-20deg);
+}
+.ammo-fill {
+    height: 100%; background: var(--neon-green);
+    box-shadow: 0 0 10px var(--neon-green);
+    width: 100%; transition: width 0.1s linear;
+}
+
+/* Crosshair */
+.crosshair-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px; height: 60px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    z-index: 5; pointer-events: none;
+}
+.crosshair-center::before, .crosshair-center::after {
+    content: ''; position: absolute; background: var(--neon-red);
+}
+.crosshair-center::before { top: 50%; left: 10%; width: 80%; height: 1px; }
+.crosshair-center::after { left: 50%; top: 10%; height: 80%; width: 1px; }
+
+/* Sub Panels */
+.hidden { display: none; }
+.input-hidden { display: none; }
+.cyber-file-btn {
+    display: block; text-align: center; border: 1px dashed #555; padding: 10px;
+    cursor: pointer; color: #888; transition: 0.3s;
+}
+.cyber-file-btn:hover { border-color: var(--neon-blue); color: var(--neon-blue); background: rgba(0, 243, 255, 0.1); }
+
+@keyframes scan { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
